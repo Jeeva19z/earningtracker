@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly Earnings Calculator</title>
+
+
+<style>
+    *{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+    background:#f3f6fb;
+    padding:15px;
+}
+
+.container{
+    width:100%;
+    max-width:900px;
+    margin:auto;
+    background:#fff;
+    border-radius:15px;
+    padding:20px;
+    box-shadow:0 10px 25px rgba(0,0,0,.1);
+}
+
+h1{
+    text-align:center;
+    color:#1565c0;
+    margin-bottom:20px;
+    font-size:28px;
+}
+
+h2{
+    margin:20px 0 10px;
+    color:#333;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:12px;
+}
+
+input{
+    width:100%;
+    padding:14px;
+    border:1px solid #ddd;
+    border-radius:10px;
+    font-size:16px;
+}
+
+input:focus{
+    outline:none;
+    border-color:#2196f3;
+}
+
+button{
+    width:100%;
+    margin-top:18px;
+    padding:14px;
+    border:none;
+    border-radius:10px;
+    background:#1976d2;
+    color:#fff;
+    font-size:17px;
+    cursor:pointer;
+    transition:.3s;
+}
+
+button:hover{
+    background:#125ea8;
+}
+
+.summary{
+    margin-top:25px;
+    background:#eef6ff;
+    padding:18px;
+    border-radius:12px;
+}
+
+.summary p{
+    margin:10px 0;
+    font-size:16px;
+}
+
+.card{
+    margin-top:15px;
+    background:#fafafa;
+    border-left:5px solid #2196f3;
+    border-radius:10px;
+    padding:15px;
+    word-break:break-word;
+}
+
+.card hr{
+    margin:10px 0;
+}
+
+.delete{
+    background:#e53935;
+    margin-top:12px;
+}
+
+.delete:hover{
+    background:#c62828;
+}
+
+.danger{
+    background:#d32f2f;
+}
+
+/* Mobile */
+
+@media(max-width:600px){
+
+body{
+    padding:10px;
+}
+
+.container{
+    padding:15px;
+}
+
+h1{
+    font-size:22px;
+}
+
+.grid{
+    grid-template-columns:1fr;
+}
+
+input{
+    font-size:15px;
+    padding:13px;
+}
+
+button{
+    font-size:16px;
+}
+
+.summary p{
+    font-size:15px;
+}
+
+.card{
+    font-size:14px;
+}
+
+}
+
+/* Tablet */
+
+@media(min-width:601px) and (max-width:900px){
+
+.grid{
+    grid-template-columns:repeat(2,1fr);
+}
+
+}
+
+/* Desktop */
+
+@media(min-width:901px){
+
+.grid{
+    grid-template-columns:repeat(3,1fr);
+}
+
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>💰 Weekly Earnings Calculator</h1>
+
+<div class="grid">
+
+<input type="number" id="mon" placeholder="Monday">
+<input type="number" id="tue" placeholder="Tuesday">
+<input type="number" id="wed" placeholder="Wednesday">
+<input type="number" id="thu" placeholder="Thursday">
+<input type="number" id="fri" placeholder="Friday">
+<input type="number" id="sat" placeholder="Saturday">
+<input type="number" id="sun" placeholder="Sunday">
+
+</div>
+
+<button onclick="saveWeek()">Save Week</button>
+
+<div class="summary">
+
+<h2>This Week</h2>
+
+<p>Total Earnings :
+<span id="weekTotal">0</span></p>
+
+<p>Average / Working Day :
+<span id="dayAverage">0</span></p>
+
+<p>Highest Day :
+<span id="highestDay">-</span></p>
+
+<p>Lowest Day :
+<span id="lowestDay">-</span></p>
+
+</div>
+
+<h2>History</h2>
+
+<div id="history"></div>
+
+<button class="danger" onclick="clearAll()">
+Clear All
+</button>
+
+</div>
+
+<script>
+   const DAYS = [
+"Monday",
+"Tuesday",
+"Wednesday",
+"Thursday",
+"Friday",
+"Saturday",
+"Sunday"
+];
+function saveWeek(){
+
+let values=[
+
+Number(mon.value)||0,
+Number(tue.value)||0,
+Number(wed.value)||0,
+Number(thu.value)||0,
+Number(fri.value)||0,
+Number(sat.value)||0,
+Number(sun.value)||0
+
+];
+
+let total=values.reduce((a,b)=>a+b,0);
+
+let avg = (total/7).toFixed(2);
+
+let highest=Math.max(...values);
+let lowest=Math.min(...values);
+
+let highestDay=DAYS[values.indexOf(highest)];
+
+let lowestDay=DAYS[values.indexOf(lowest)];
+
+document.getElementById("weekTotal").innerHTML=total;
+
+document.getElementById("dayAverage").innerHTML=avg;
+
+document.getElementById("highestDay").innerHTML=highestDay+" (₹"+highest+")";
+
+document.getElementById("lowestDay").innerHTML=lowestDay+" (₹"+lowest+")";
+
+let weeks=JSON.parse(localStorage.getItem("weeks"))||[];
+
+weeks.push({
+
+date:new Date().toLocaleDateString(),
+
+values,
+
+total,
+
+avg,
+
+highestDay,
+
+lowestDay
+
+});
+
+localStorage.setItem("weeks",JSON.stringify(weeks));
+
+loadHistory();
+
+document.querySelectorAll("input").forEach(i=>i.value="");
+
+}
+
+function loadHistory(){
+
+let weeks=JSON.parse(localStorage.getItem("weeks"))||[];
+
+let html="";
+
+let grandTotal=0;
+
+weeks.forEach((week,index)=>{
+
+grandTotal+=week.total;
+
+html+=`
+
+<div class="card">
+
+<b>Week ${index+1}</b><br>
+
+Date : ${week.date}<br><br>
+
+Mon ₹${week.values[0]} |
+Tue ₹${week.values[1]} |
+Wed ₹${week.values[2]} |
+Thu ₹${week.values[3]} |
+Fri ₹${week.values[4]} |
+Sat ₹${week.values[5]} |
+Sun ₹${week.values[6]}
+
+<hr>
+
+Weekly Total :
+<b>₹${week.total}</b>
+
+<br>
+
+Average :
+₹${week.avg}
+
+<br>
+
+Highest :
+${week.highestDay}
+
+<br>
+
+Lowest :
+${week.lowestDay}
+
+<br>
+
+<button class="delete" onclick="deleteWeek(${index})">
+
+Delete
+
+</button>
+
+</div>
+
+`;
+
+});
+
+if(weeks.length){
+
+let overall=(grandTotal/weeks.length).toFixed(2);
+
+html=`
+
+<div class="summary">
+
+<h3>Overall Analysis</h3>
+
+<p>Total Weeks : ${weeks.length}</p>
+
+<p>Total Earnings : ₹${grandTotal}</p>
+
+<p>Average Weekly Earnings : ₹${overall}</p>
+
+</div>
+
+`+html;
+
+}
+
+document.getElementById("history").innerHTML=html;
+
+}
+
+function deleteWeek(index){
+
+let weeks=JSON.parse(localStorage.getItem("weeks"))||[];
+
+weeks.splice(index,1);
+
+localStorage.setItem("weeks",JSON.stringify(weeks));
+
+loadHistory();
+
+}
+
+function clearAll(){
+
+if(confirm("Delete all saved weeks?")){
+
+localStorage.removeItem("weeks");
+
+loadHistory();
+
+}
+
+}
+
+loadHistory();
+</script>
+
+</body>
+</html>
