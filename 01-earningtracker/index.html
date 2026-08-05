@@ -183,6 +183,7 @@ button{
 
 <div class="grid">
 
+<input type="date" id="weekDate" placeholder="Week Date">
 <input type="number" id="mon" placeholder="Monday">
 <input type="number" id="tue" placeholder="Tuesday">
 <input type="number" id="wed" placeholder="Wednesday">
@@ -193,7 +194,8 @@ button{
 
 </div>
 
-<button onclick="saveWeek()">Save Week</button>
+<button id="saveBtn" onclick="saveWeek()">Save Week</button>
+<button id="cancelBtn" class="delete" onclick="cancelEdit()" style="display:none; width:auto; padding:14px 20px; margin-top:18px;">Cancel Edit</button>
 
 <div class="summary">
 
@@ -233,6 +235,8 @@ Clear All
 "Saturday",
 "Sunday"
 ];
+let editingIndex = null;
+
 function saveWeek(){
 
 let values=[
@@ -246,6 +250,8 @@ Number(sat.value)||0,
 Number(sun.value)||0
 
 ];
+
+let dateValue = weekDate.value || new Date().toISOString().slice(0,10);
 
 let total=values.reduce((a,b)=>a+b,0);
 
@@ -268,28 +274,61 @@ document.getElementById("lowestDay").innerHTML=lowestDay+" (₹"+lowest+")";
 
 let weeks=JSON.parse(localStorage.getItem("weeks"))||[];
 
-weeks.push({
-
-date:new Date().toLocaleDateString(),
-
-values,
-
-total,
-
-avg,
-
-highestDay,
-
-lowestDay
-
-});
+if(editingIndex !== null && weeks[editingIndex]){
+    weeks[editingIndex] = {
+        date: dateValue,
+        values,
+        total,
+        avg,
+        highestDay,
+        lowestDay
+    };
+} else {
+    weeks.push({
+        date: dateValue,
+        values,
+        total,
+        avg,
+        highestDay,
+        lowestDay
+    });
+}
 
 localStorage.setItem("weeks",JSON.stringify(weeks));
 
 loadHistory();
 
-document.querySelectorAll("input").forEach(i=>i.value="");
+resetInputs();
+}
 
+function resetInputs(){
+    document.querySelectorAll("input").forEach(i=>i.value="");
+    editingIndex = null;
+    document.getElementById("saveBtn").innerText = "Save Week";
+    document.getElementById("cancelBtn").style.display = "none";
+}
+
+function startEdit(index){
+    let weeks = JSON.parse(localStorage.getItem("weeks"))||[];
+    let week = weeks[index];
+    if(!week) return;
+
+    [mon.value, tue.value, wed.value, thu.value, fri.value, sat.value, sun.value] = week.values;
+    weekDate.value = week.date || new Date().toISOString().slice(0,10);
+    editingIndex = index;
+    document.getElementById("saveBtn").innerText = "Update Week";
+    document.getElementById("cancelBtn").style.display = "inline-block";
+}
+
+function formatDateDisplay(dateString){
+    if(!dateString) return "-";
+    const parts = dateString.split("-");
+    if(parts.length !== 3) return dateString;
+    return `${parts[2]}/${parts[1]}/${parts[0].slice(2)}`;
+}
+
+function cancelEdit(){
+    resetInputs();
 }
 
 function loadHistory(){
@@ -310,7 +349,7 @@ html+=`
 
 <b>Week ${index+1}</b><br>
 
-Date : ${week.date}<br><br>
+Date : ${formatDateDisplay(week.date)}<br><br>
 
 Mon ₹${week.values[0]} |
 Tue ₹${week.values[1]} |
@@ -347,6 +386,9 @@ ${week.lowestDay}
 Delete
 
 </button>
+        <button onclick="startEdit(${index})" style="margin-top:12px; background:#1976d2;">
+            Edit
+        </button>
 
 </div>
 
@@ -388,7 +430,11 @@ weeks.splice(index,1);
 
 localStorage.setItem("weeks",JSON.stringify(weeks));
 
+resetInputs();
+
 loadHistory();
+
+window.location.reload();
 
 }
 
